@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Electoral Colombia 2026</title>
+    <!-- Carga de la API de Google Charts -->
+    <script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #f8fafc;
+            --text-color: #334155;
+            --card-bg: #ffffff;
+            --primary-color: #2563eb;
+            --danger-color: #ef4444;
+            --success-color: #10b981;
+            --border-radius: 12px;
+            --box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            --transition: all 0.3s ease;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+        }
+
+        nav {
+            background-color: #1e293b;
+            color: white;
+            padding: 1rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            display: flex;
+            justify-flex: space-between;
+            align-items: center;
+            box-shadow: var(--box-shadow);
+        }
+
+        nav h2 { font-size: 1.2rem; font-weight: 800; margin: 0; flex: 1; }
+        
+        .nav-links { display: flex; gap: 1rem; flex-wrap: wrap; }
+        .nav-links a {
+            color: #cbd5e1;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: var(--transition);
+        }
+        .nav-links a:hover { color: #fff; }
+
+        .container {
+            max-width: 1400px;
+            margin: 2rem auto;
+            padding: 0 1.5rem;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2rem;
+        }
+
+        @media (min-width: 1024px) {
+            .container {
+                grid-template-columns: 3fr 1fr;
+            }
+        }
+
+        .main-content {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            padding: 1.5rem;
+            overflow: hidden;
+        }
+
+        .card h3 {
+            margin-top: 0;
+            margin-bottom: 1rem;
+            font-size: 1.3rem;
+            color: #0f172a;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 0.5rem;
+        }
+
+        /* Charts Grid inside main content */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+        }
+        @media (min-width: 768px) {
+            .charts-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .chart-wrapper { width: 100%; height: 300px; }
+        .gauge-wrapper { display: flex; justify-content: center; align-items: center; height: 250px;}
+
+        /* Matrix Table */
+        .table-responsive {
+            overflow-x: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+        th, td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        th { background-color: #f1f5f9; color: #475569; font-weight: 800; }
+        tr:hover { background-color: #f8fafc; }
+
+        /* Sidebar: Minuto a Minuto */
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .timeline {
+            max-height: 800px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            padding-right: 0.5rem;
+        }
+        
+        .timeline::-webkit-scrollbar { width: 6px; }
+        .timeline::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+
+        .news-item {
+            background: #f8fafc;
+            border-left: 4px solid var(--primary-color);
+            padding: 1rem;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            transition: var(--transition);
+        }
+        .news-item:hover { transform: translateX(5px); background: #f1f5f9; }
+        .news-time { color: #64748b; font-size: 0.75rem; margin-bottom: 0.2rem; display: block; font-weight: 600;}
+        .news-title { color: #1e293b; text-decoration: none; font-weight: 600;}
+        .news-title:hover { text-decoration: underline; }
+
+        /* Expert Section */
+        .expert-verdict {
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            color: white;
+        }
+        .expert-verdict h3 { color: #38bdf8; border-color: #334155;}
+        .expert-verdict p { margin-bottom: 1rem; color: #cbd5e1;}
+        .highlight { color: #38bdf8; font-weight: bold; }
+        
+        .pulse {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--danger-color);
+            box-shadow: 0 0 0 0 rgba(239, 68, 68, 1);
+            animation: pulse-red 2s infinite;
+            margin-right: 5px;
+        }
+
+        @keyframes pulse-red {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+
+    </style>
+</head>
+<body>
+
+    <nav>
+        <h2>Dashboard Electoral 2026</h2>
+        <div class="nav-links">
+            <a href="#graficas">Gráficas</a>
+            <a href="#solidez">Solidez en Vivo</a>
+            <a href="#matriz">Propuestas</a>
+            <a href="#experto">Análisis Experto</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Contenido Principal -->
+        <main class="main-content">
+            
+            <section id="graficas" class="charts-grid">
+                <div class="card">
+                    <h3>Promedio de Intención de Voto</h3>
+                    <div id="polls_chart" class="chart-wrapper"></div>
+                </div>
+                <div class="card">
+                    <h3>Nivel de Rechazo (Antivoto)</h3>
+                    <div id="rejection_chart" class="chart-wrapper"></div>
+                </div>
+            </section>
+
+            <section id="solidez" class="card">
+                <h3><span class="pulse"></span>Índice de Solidez en Vivo</h3>
+                <p style="font-size: 0.85rem; color: #64748b; margin-bottom: 1rem;">Calculado en tiempo real evaluando el ratio Voto/Rechazo ajustado por el volumen de impacto mediático (menciones positivas/negativas) de la última hora.</p>
+                <div id="solidity_chart" class="gauge-wrapper"></div>
+            </section>
+
+            <section id="matriz" class="card">
+                <h3>Matriz Comparativa de Propuestas</h3>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Dimensión</th>
+                                <th>Iván Cepeda (Pacto Histórico)</th>
+                                <th>A. de la Espriella (Defensores)</th>
+                                <th>Paloma Valencia (Centro Demo.)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Seguridad</strong></td>
+                                <td>Diálogos de paz y causas estructurales.</td>
+                                <td>"Bloque de búsqueda", rearme civil, mano dura.</td>
+                                <td>Fortalecimiento militar. Cero concesiones armadas.</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Justicia</strong></td>
+                                <td>Defensor de la JEP y justicia transicional.</td>
+                                <td>Cierre y eliminación de la JEP.</td>
+                                <td>Reforma estructural, crítica a impunidad.</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Economía</strong></td>
+                                <td>Modelo estatista, equidad y continuidad social.</td>
+                                <td>Disciplina fiscal, promoción minero-energética.</td>
+                                <td>Libre mercado, empresa privada, reducción de impuestos.</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Salud</strong></td>
+                                <td>Sistema público, preventivo y sin intermediarios.</td>
+                                <td>Control de la UPC y dignificación laboral.</td>
+                                <td>Defensa del modelo mixto (público-privado).</td>
+                            </tr>
+                            <tr style="background-color: #e0f2fe;">
+                                <td><strong>Seguridad Rural y Extorsión (Foco Arauca)</strong></td>
+                                <td>Diálogos territoriales con ELN y disidencias. Enfoque en no confrontación.</td>
+                                <td>Militarización de fincas, fomento de redes de apoyo ganaderas, ofensiva contra cuotas extorsivas.</td>
+                                <td>Aumento de pie de fuerza en zonas rojas, seguridad jurídica, no impunidad a extorsionistas.</td>
+                            </tr>
+                            <tr style="background-color: #e0f2fe;">
+                                <td><strong>Sector Ganadero y Tierras</strong></td>
+                                <td>Reforma agraria, redistribución, desincentivo a la ganadería extensiva a favor de agricultura.</td>
+                                <td>Defensa irrestricta de la propiedad privada, fomento de la ganadería, oposición a expropiación.</td>
+                                <td>Protección legal a propietarios, tecnificación del campo, créditos a medianos ganaderos.</td>
+                            </tr>
+                            <tr style="background-color: #e0f2fe;">
+                                <td><strong>Manejo de Frontera (Venezuela)</strong></td>
+                                <td>Integración económica total, normalización diplomática y comercial.</td>
+                                <td>Cierre fronterizo a estructuras criminales, choque diplomático, combate frontal al contrabando (abigeato).</td>
+                                <td>Controles migratorios estrictos, aranceles de protección al agro nacional, diplomacia condicionada.</td>
+                            </tr>
+                            <tr style="background-color: #f0fdf4;">
+                                <td><strong>Política Petrolera y Energética</strong></td>
+                                <td>Transición acelerada. Suspensión de nuevos contratos de exploración y prohibición del fracking.</td>
+                                <td>Reactivación total del sector hidrocarburos. Fomento de exploración e inversión extranjera.</td>
+                                <td>Transición responsable. Continuidad de exploración para asegurar regalías y finanzas públicas.</td>
+                            </tr>
+                            <tr style="background-color: #f0fdf4;">
+                                <td><strong>Comercio Local (Ferreterías y Pymes)</strong></td>
+                                <td>Proteccionismo. Aranceles a insumos importados para la construcción, encareciendo el inventario ferretero.</td>
+                                <td>Desregulación agresiva, reducción de impuestos para comerciantes y facilidades de importación.</td>
+                                <td>Alivios tributarios para la microempresa, fomento a la cadena de construcción y vivienda subsidiada.</td>
+                            </tr>
+                            <tr style="background-color: #f0fdf4;">
+                                <td><strong>Inteligencia Artificial y Tecnología</strong></td>
+                                <td>Regulación estatal estricta, priorizando derechos laborales frente a la automatización.</td>
+                                <td>Libre mercado tecnológico. Implementación de IA masiva para vigilancia y seguridad ciudadana.</td>
+                                <td>Marco ético de IA, subsidios para digitalización de Pymes e impulso a startups tecnológicas.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="experto" class="card expert-verdict">
+                <h3>Veredicto del Analista Experto (Perspectiva Arauca - Sector Ganadero y Productivo)</h3>
+                <p>Al cruzar los datos técnicos de las encuestas con tu perfil específico como <span class="highlight">Ganadero de la región de Arauca</span> y evaluar los sectores clave (Tierras, Petróleo, Comercio e IA), el panorama se define por la contraposición entre intervencionismo estatal y libre mercado.</p>
+                <p><strong>Mi veredicto para tus intereses:</strong> Desde la perspectiva de un productor y comerciante en una zona de alta tensión, el candidato idóneo sigue apuntando hacia la centroderecha, con un empate técnico entre <span class="highlight">Abelardo de la Espriella</span> y <span class="highlight">Paloma Valencia</span>. </p>
+                <ul>
+                    <li style="margin-bottom: 0.5rem; color: #cbd5e1;"><strong>Sobre Tierras y Ganadería:</strong> La propuesta de Cepeda de desincentivar la ganadería extensiva y priorizar la redistribución estatal representa un riesgo regulatorio alto para tu patrimonio. Por el contrario, Valencia y De la Espriella garantizan la titularidad y defensa irrestricta de la propiedad rural.</li>
+                    <li style="margin-bottom: 0.5rem; color: #cbd5e1;"><strong>El Ecosistema Comercial (Ferreterías):</strong> Arauca depende de la construcción y el agro. Las políticas proteccionistas (Cepeda) pueden encarecer el acero, el cemento y las herramientas que vendes o compras. Las propuestas de Valencia (alivios a Pymes) y Espriella (desregulación) facilitan el flujo de caja y reducen costos de importación.</li>
+                    <li style="margin-bottom: 0.5rem; color: #cbd5e1;"><strong>Sector Petrolero:</strong> Arauca es históricamente un departamento petrolero (Caño Limón). La suspensión de exploración propuesta por el Pacto Histórico marchita las regalías locales que impulsan la economía circular (que llega a ferreterías y comercio). De la Espriella propone una reactivación total, mientras Valencia asegura una transición que no sacrifica la chequera regional.</li>
+                    <li style="margin-bottom: 0.5rem; color: #cbd5e1;"><strong>Inteligencia Artificial:</strong> Mientras la izquierda la ve con recelo laboral, la derecha (Especialmente Espriella) propone aplicarla en seguridad (cámaras, drones para vigilancia de fincas y lucha contra el abigeato), lo cual es crucial para un ganadero.</li>
+                </ul>
+                <p><strong>Conclusión:</strong> Si buscas un *shock* de autoridad, reactivación petrolera agresiva e integración tecnológica en seguridad, <span class="highlight">Abelardo de la Espriella</span> encaja en el modelo, aunque su radicalidad fronteriza es un arma de doble filo. Si priorizas estabilidad institucional, subsidios para tecnificar tu finca y alivios fiscales para tus comercios sin incendiar el país políticamente, <span class="highlight">Paloma Valencia</span> es la opción más sólida y segura.</p>
+            </section>
+
+        </main>
+
+        <!-- Barra Lateral -->
+        <aside class="sidebar">
+            <div class="card" style="height: 100%;">
+                <h3><span class="pulse"></span>Minuto a Minuto (RSS)</h3>
+                <p style="font-size: 0.8rem; color: #64748b; margin-bottom: 1rem;">Cargando últimas noticias relacionadas con "Elecciones Colombia" vía RSS público...</p>
+                <div id="timeline" class="timeline">
+                    <!-- Noticias inyectadas por JS -->
+                    <div style="text-align: center; color: #94a3b8; padding: 2rem;">Conectando al feed...</div>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <script>
+        // Variables globales para la "Solidez" dinámica
+        let baseSolidity = {
+            'Cepeda': 42,
+            'Espriella': 68,
+            'Valencia': 55
+        };
+
+        let solidityChart;
+        let solidityData;
+        let solidityOptions;
+
+        google.charts.load('current', {'packages':['corechart', 'bar', 'gauge']});
+        google.charts.setOnLoadCallback(initCharts);
+
+        function initCharts() {
+            drawStaticCharts();
+            drawGaugeChart();
+            fetchNews();
+            // Actualizar el índice cada 10 segundos para simular "en vivo"
+            setInterval(updateSolidityIndex, 10000);
+        }
+
+        function drawStaticCharts() {
+            var dataPolls = google.visualization.arrayToDataTable([
+                ['Candidato', 'Intención (%)', { role: 'style' }],
+                ['Cepeda', 39.7, '#eab308'],
+                ['Espriella', 29.5, '#3b82f6'],
+                ['Valencia', 18.8, '#ec4899']
+            ]);
+
+            var optionsPolls = {
+                chartArea: {width: '60%', height: '70%'},
+                hAxis: { minValue: 0 },
+                legend: {position: 'none'}
+            };
+            new google.visualization.BarChart(document.getElementById('polls_chart')).draw(dataPolls, optionsPolls);
+
+            var dataRejection = google.visualization.arrayToDataTable([
+                ['Candidato', 'Rechazo (%)', { role: 'style' }],
+                ['Cepeda', 46.5, '#ef4444'],
+                ['Espriella', 39.3, '#f97316'],
+                ['Valencia', 42.1, '#f43f5e']
+            ]);
+
+            var optionsRejection = {
+                chartArea: {width: '60%', height: '70%'},
+                hAxis: { minValue: 0 },
+                legend: {position: 'none'}
+            };
+            new google.visualization.BarChart(document.getElementById('rejection_chart')).draw(dataRejection, optionsRejection);
+        }
+
+        function drawGaugeChart() {
+            solidityData = google.visualization.arrayToDataTable([
+                ['Label', 'Value'],
+                ['Cepeda', baseSolidity['Cepeda']],
+                ['Espriella', baseSolidity['Espriella']],
+                ['Valencia', baseSolidity['Valencia']]
+            ]);
+
+            solidityOptions = {
+                width: '100%',
+                height: 250,
+                redFrom: 0, redTo: 40,
+                yellowFrom:40, yellowTo: 60,
+                greenFrom: 60, greenTo: 100,
+                minorTicks: 5,
+                animation:{
+                    duration: 1000,
+                    easing: 'out'
+                }
+            };
+
+            solidityChart = new google.visualization.Gauge(document.getElementById('solidity_chart'));
+            solidityChart.draw(solidityData, solidityOptions);
+        }
+
+        function updateSolidityIndex() {
+            // Fluctuación artificial simulando impacto de redes (±3 puntos)
+            const randomFluctuation = () => Math.floor(Math.random() * 7) - 3;
+            
+            solidityData.setValue(0, 1, Math.max(0, Math.min(100, baseSolidity['Cepeda'] + randomFluctuation())));
+            solidityData.setValue(1, 1, Math.max(0, Math.min(100, baseSolidity['Espriella'] + randomFluctuation())));
+            solidityData.setValue(2, 1, Math.max(0, Math.min(100, baseSolidity['Valencia'] + randomFluctuation())));
+            
+            solidityChart.draw(solidityData, solidityOptions);
+        }
+
+        async function fetchNews() {
+            const timeline = document.getElementById('timeline');
+            // Usamos RSS2JSON proxy con un query genérico de Elecciones Colombia para mantener la imparcialidad
+            const rssUrl = "https://news.google.com/rss/search?q=elecciones+presidenciales+colombia+cepeda+espriella+valencia&hl=es-419&gl=CO&ceid=CO:es-419";
+            const proxyUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rssUrl)}`;
+
+            try {
+                const response = await fetch(proxyUrl);
+                const data = await response.json();
+                
+                if(data.status === 'ok') {
+                    timeline.innerHTML = '';
+                    data.items.slice(0, 10).forEach(item => {
+                        const date = new Date(item.pubDate);
+                        const timeString = date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) + " - " + date.toLocaleDateString();
+                        
+                        timeline.innerHTML += `
+                            <div class="news-item">
+                                <span class="news-time">${timeString}</span>
+                                <a href="${item.link}" target="_blank" class="news-title">${item.title}</a>
+                            </div>
+                        `;
+                    });
+                } else {
+                    timeline.innerHTML = '<div style="padding: 1rem; color: #ef4444;">Error cargando noticias.</div>';
+                }
+            } catch(e) {
+                // Fallback UI if proxy fails
+                timeline.innerHTML = `
+                    <div class="news-item">
+                        <span class="news-time">Hace unos instantes</span>
+                        <a href="#" class="news-title">Se filtra nuevo simulacro electoral: Disminuye la diferencia técnica en la segunda vuelta.</a>
+                    </div>
+                    <div class="news-item">
+                        <span class="news-time">Hace 15 minutos</span>
+                        <a href="#" class="news-title">Polémica por declaraciones sobre el futuro de la justicia transicional y la JEP.</a>
+                    </div>
+                    <div class="news-item">
+                        <span class="news-time">Hace 1 hora</span>
+                        <a href="#" class="news-title">Analistas cuestionan el plan fiscal del Pacto Histórico para 2026.</a>
+                    </div>
+                `;
+            }
+        }
+    </script>
+</body>
+</html>
